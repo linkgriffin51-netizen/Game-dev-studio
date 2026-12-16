@@ -1,6 +1,6 @@
 # Game dev studio
 
-A toolbox of open-source game development libraries and Godot plugins, gathered in one place so Claude Code can read, learn from and use them when making games.
+A toolbox of open-source game development libraries, tools and Godot plugins, gathered in one place so Claude Code can read, learn from and use them when making games.
 
 Each project is linked in as a **git submodule**: a pointer to a specific commit of the original project. That keeps this repo small, keeps every project's own history and license intact, and makes it easy to update each one later.
 
@@ -39,10 +39,11 @@ git submodule update --remote
 | `godot/Terrain3D` | [Terrain3D](https://github.com/TokisanGames/Terrain3D) | Godot plugin for large, editable, high-performance 3D terrain | MIT |
 | `godot/godot_voxel` | [Voxel Tools](https://github.com/Zylann/godot_voxel) | Godot module for voxel worlds: blocky or smooth, editable and procedurally generated | MIT |
 | `godot/material-maker` | [Material Maker](https://github.com/RodZill4/material-maker) | Node-based procedural texture and material creator, built in Godot | MIT |
+| `tools/makehuman` | [MakeHuman](https://github.com/makehumancommunity/makehuman) | Standalone desktop app (Python) for creating humanoid characters, with export to formats Godot can import | AGPL-3.0 code, CC0 assets |
 
 ## Notes for Claude Code
 
-- Treat everything under `libraries/` and `godot/` as third-party reference code. Don't edit it in place; copy what you need into a game project, or contribute changes upstream.
+- Treat everything under `libraries/`, `tools/` and `godot/` as third-party reference code. Don't edit it in place; copy what you need into a game project, or contribute changes upstream.
 - Keep each project's license file with any code copied out of it.
 - Some projects (Material Maker, Voxel Tools, Terrain3D) take a while to download, so fetch only the submodules a task needs.
 - `godot_voxel` is a C++ engine module, so using it means building Godot from source with the module (or using a prebuilt Godot build that includes it). Terrain3D and Material Maker work with regular Godot.

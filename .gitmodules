@@ -26,3 +26,7 @@
 	path = godot/material-maker
 	url = https://github.com/RodZill4/material-maker.git
 	branch = master
+[submodule "tools/makehuman"]
+	path = tools/makehuman
+	url = https://github.com/makehumancommunity/makehuman.git
+	branch = master
