@@ -10,7 +10,8 @@ uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_dis
 uniform float alpha_cutoff : hint_range(0.0, 1.0) = 0.35;
 uniform float normal_depth : hint_range(0.0, 2.0) = 0.5;
 uniform vec3 backlight : source_color = vec3(0.22, 0.32, 0.1);
-uniform float root_darkening : hint_range(0.0, 1.0) = 0.5;
+uniform float brightness : hint_range(0.5, 2.0) = 1.25;
+uniform float root_darkening : hint_range(0.0, 1.0) = 0.3;
 
 group_uniforms wind;
 uniform sampler2D wind_texture : filter_linear, repeat_enable;
@@ -81,8 +82,9 @@ void vertex() {
 void fragment() {
 	vec4 albedo = texture(albedo_texture, UV);
 	vec3 tint = mix(vec3(0.82, 0.98, 0.8), vec3(1.08, 1.02, 0.78), v_tint);
-	ALBEDO = albedo.rgb * tint * mix(1.0 - root_darkening, 1.0, smoothstep(0.0, 0.7, v_height));
-	ALPHA = albedo.a;
+	ALBEDO = albedo.rgb * tint * brightness * mix(1.0 - root_darkening, 1.0, smoothstep(0.0, 0.7, v_height));
+	// Thin blades fade out in the smaller mipmaps, so thicken them with distance.
+	ALPHA = clamp(albedo.a * (1.0 + length(VERTEX) * 0.12), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = alpha_cutoff;
 	// Same normal on both faces, so the back of a card is not lit upside down.
 	NORMAL = normalize((VIEW_MATRIX * vec4(v_normal, 0.0)).xyz);

@@ -4,9 +4,10 @@
 [ext_resource type="Texture2D" path="res://assets/textures/grass_ground_normal.png" id="2_normal"]
 
 [resource]
+albedo_color = Color(0.5, 0.5, 0.5, 1)
 albedo_texture = ExtResource("1_albedo")
 roughness = 0.95
 normal_enabled = true
 normal_scale = 0.6
 normal_texture = ExtResource("2_normal")
-uv1_scale = Vector3(16, 16, 16)
+uv1_scale = Vector3(1200, 1200, 1200)

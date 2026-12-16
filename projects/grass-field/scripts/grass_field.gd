@@ -1,9 +1,10 @@
 class_name GrassField
 extends Node3D
-## Scatters grass cards over a flat field and feeds wind and push data to the grass shader.
+## Keeps a carpet of grass cards around a target and feeds wind and push data to the grass shader.
 ##
-## The field is split into square chunks, one MultiMesh each, so chunks outside the camera view
-## are skipped. Chunks far from the camera get fewer, wider cards.
+## The carpet is a grid of square cells that follows the target in whole-cell steps. Every cell
+## at the same level of detail shares one MultiMesh, so grass at a given spot looks the same as
+## the carpet moves, and memory stays small. Cells further from the target use fewer, wider cards.
 
 const MAX_PUSHERS: int = 8
 const FLOATS_PER_INSTANCE: int = 16
@@ -11,10 +12,15 @@ const BLADE_HEIGHT: float = 0.0254  # one inch, in metres
 
 @export var blade_mesh: Mesh
 @export var grass_material: ShaderMaterial
-@export var camera: Camera3D
-@export var field_size: Vector2 = Vector2(5.0, 5.0)
-@export var chunk_size: float = 0.5
-@export var cards_per_square_metre: float = 12000.0
+## The carpet stays centred on this node (usually the player).
+@export var target: Node3D
+@export var cell_size: float = 2.0
+## Outer distance of each level of detail, in metres from the target.
+@export var lod_distances: PackedFloat32Array = PackedFloat32Array([3.0, 6.0, 10.0, 16.0])
+## Cards per square metre for each level of detail.
+@export var lod_densities: PackedFloat32Array = PackedFloat32Array([4000.0, 1500.0, 500.0, 150.0])
+## Most a card leans away from upright, in radians.
+@export_range(0.0, 1.2, 0.01, "radians_as_degrees") var max_tilt: float = 0.75
 @export var random_seed: int = 7
 
 @export_group("Wind")
@@ -26,7 +32,6 @@ const BLADE_HEIGHT: float = 0.0254  # one inch, in metres
 @export var recover_time: float = 1.4
 
 var _pushers: PackedVector4Array = PackedVector4Array()
-var _last_pusher: int = -1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -34,10 +39,12 @@ func _ready() -> void:
 	_pushers.resize(MAX_PUSHERS)
 	_rng.seed = random_seed
 	_apply_wind()
-	_build_chunks()
+	_build_cells()
+	_follow_target()
 
 
 func _process(delta: float) -> void:
+	_follow_target()
 	var fade: float = delta / maxf(recover_time, 0.01)
 	for i: int in MAX_PUSHERS:
 		var pusher: Vector4 = _pushers[i]
@@ -51,23 +58,27 @@ func _process(delta: float) -> void:
 ## or moves through the grass; the grass springs back over [member recover_time] seconds.
 func push(ground_position: Vector3, radius: float) -> void:
 	var point: Vector2 = Vector2(ground_position.x, ground_position.z)
-	var slot: int = _last_pusher
-	var reuse: bool = false
-	if slot >= 0:
-		var last: Vector4 = _pushers[slot]
-		reuse = last.w > 0.5 and Vector2(last.x, last.y).distance_to(point) < radius * 0.5
-	if not reuse:
-		slot = _weakest_pusher()
-	_pushers[slot] = Vector4(point.x, point.y, radius, 1.0)
-	_last_pusher = slot
-
-
-func _weakest_pusher() -> int:
+	var slot: int = -1
 	var weakest: int = 0
 	for i: int in MAX_PUSHERS:
-		if _pushers[i].w < _pushers[weakest].w:
+		var pusher: Vector4 = _pushers[i]
+		if pusher.w > 0.0 and Vector2(pusher.x, pusher.y).distance_to(point) < radius * 0.5:
+			slot = i
+			break
+		if pusher.w < _pushers[weakest].w:
 			weakest = i
-	return weakest
+	if slot < 0:
+		slot = weakest
+	_pushers[slot] = Vector4(point.x, point.y, radius, 1.0)
+
+
+func _follow_target() -> void:
+	if target == null:
+		return
+	var focus: Vector3 = target.global_position
+	global_position = Vector3(
+		floorf(focus.x / cell_size) * cell_size, 0.0, floorf(focus.z / cell_size) * cell_size
+	)
 
 
 func _apply_wind() -> void:
@@ -77,55 +88,72 @@ func _apply_wind() -> void:
 	grass_material.set_shader_parameter(&"wind_speed", wind_speed)
 
 
-func _build_chunks() -> void:
-	var viewer: Vector3 = camera.global_position if camera else global_position
-	var columns: int = ceili(field_size.x / chunk_size)
-	var rows: int = ceili(field_size.y / chunk_size)
-	var corner: Vector2 = -field_size * 0.5
-	for row: int in rows:
-		for column: int in columns:
-			var chunk_origin: Vector2 = corner + Vector2(column, row) * chunk_size
-			_add_chunk(chunk_origin, viewer)
+func _build_cells() -> void:
+	var levels: int = mini(lod_distances.size(), lod_densities.size())
+	if levels == 0:
+		return
+	var cell_meshes: Array[MultiMesh] = []
+	for level: int in levels:
+		var widen: float = minf(sqrt(lod_densities[0] / lod_densities[level]), 2.5)
+		cell_meshes.append(_make_cell_mesh(lod_densities[level], widen))
+
+	var reach: int = ceili(lod_distances[levels - 1] / cell_size)
+	for row: int in range(-reach, reach + 1):
+		for column: int in range(-reach, reach + 1):
+			# The target is somewhere inside cell (0, 0), so measure from that cell's centre.
+			var distance: float = Vector2(column, row).length() * cell_size
+			var level: int = _level_for(distance, levels)
+			if level < 0:
+				continue
+			var cell: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			cell.multimesh = cell_meshes[level]
+			cell.material_override = grass_material
+			cell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cell.position = Vector3(column * cell_size, 0.0, row * cell_size)
+			add_child(cell)
 
 
-func _add_chunk(chunk_origin: Vector2, viewer: Vector3) -> void:
-	var centre: Vector3 = to_global(
-		Vector3(chunk_origin.x + chunk_size * 0.5, 0.0, chunk_origin.y + chunk_size * 0.5)
-	)
-	var distance: float = Vector2(centre.x - viewer.x, centre.z - viewer.z).length()
-	# Density falls off with distance squared, which keeps on-screen coverage roughly even.
-	var density: float = clampf(1.0 / (distance * distance), 0.1, 1.0)
-	var wanted: float = cards_per_square_metre * chunk_size * chunk_size * density
+func _level_for(distance: float, levels: int) -> int:
+	for level: int in levels:
+		if distance < lod_distances[level]:
+			return level
+	return -1
+
+
+func _make_cell_mesh(cards_per_square_metre: float, widen: float) -> MultiMesh:
 	# Cards sit on a jittered grid: random enough to hide the pattern, even enough to leave no
 	# bald patches.
-	var side: int = maxi(ceili(sqrt(wanted)), 1)
+	var side: int = maxi(ceili(sqrt(cards_per_square_metre) * cell_size), 1)
 	var count: int = side * side
-	var cell: float = chunk_size / side
-	var widen: float = minf(1.0 / sqrt(density), 2.0)
+	var spacing: float = cell_size / side
 
 	var buffer: PackedFloat32Array = PackedFloat32Array()
 	buffer.resize(count * FLOATS_PER_INSTANCE)
 	for i: int in count:
-		var x: float = chunk_origin.x + (float(i % side) + _rng.randf()) * cell
-		var z: float = chunk_origin.y + (float(i / side) + _rng.randf()) * cell
+		var x: float = (float(i % side) + _rng.randf()) * spacing
+		var z: float = (float(i / side) + _rng.randf()) * spacing
 		var yaw: float = _rng.randf() * TAU
 		var height: float = _rng.randf_range(0.7, 1.0)
 		var width: float = _rng.randf_range(0.85, 1.15) * widen
+		# Lean each card back a little so the grass still covers the ground when seen from above.
+		var tilt: float = _rng.randf_range(0.0, max_tilt)
 		var cos_yaw: float = cos(yaw)
 		var sin_yaw: float = sin(yaw)
+		var cos_tilt: float = cos(tilt)
+		var sin_tilt: float = sin(tilt)
 		var o: int = i * FLOATS_PER_INSTANCE
 		# Transform rows (basis x, y, z columns then origin), then the custom data.
 		buffer[o] = cos_yaw * width
-		buffer[o + 1] = 0.0
-		buffer[o + 2] = sin_yaw
+		buffer[o + 1] = sin_tilt * sin_yaw * height
+		buffer[o + 2] = cos_tilt * sin_yaw
 		buffer[o + 3] = x
 		buffer[o + 4] = 0.0
-		buffer[o + 5] = height
-		buffer[o + 6] = 0.0
+		buffer[o + 5] = cos_tilt * height
+		buffer[o + 6] = -sin_tilt
 		buffer[o + 7] = 0.0
 		buffer[o + 8] = -sin_yaw * width
-		buffer[o + 9] = 0.0
-		buffer[o + 10] = cos_yaw
+		buffer[o + 9] = sin_tilt * cos_yaw * height
+		buffer[o + 10] = cos_tilt * cos_yaw
 		buffer[o + 11] = z
 		buffer[o + 12] = _rng.randf()  # sway phase
 		buffer[o + 13] = _rng.randf()  # colour tint
@@ -138,15 +166,10 @@ func _add_chunk(chunk_origin: Vector2, viewer: Vector3) -> void:
 	multimesh.mesh = blade_mesh
 	multimesh.instance_count = count
 	multimesh.buffer = buffer
-	# Blades can lean outside the chunk, so pad the culling box.
+	# Blades can lean outside the cell, so pad the culling box.
 	var margin: float = BLADE_HEIGHT * 2.0
 	multimesh.custom_aabb = AABB(
-		Vector3(chunk_origin.x - margin, -0.01, chunk_origin.y - margin),
-		Vector3(chunk_size + margin * 2.0, BLADE_HEIGHT + 0.02, chunk_size + margin * 2.0)
+		Vector3(-margin, -0.01, -margin),
+		Vector3(cell_size + margin * 2.0, BLADE_HEIGHT + 0.02, cell_size + margin * 2.0)
 	)
-
-	var chunk: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	chunk.multimesh = multimesh
-	chunk.material_override = grass_material
-	chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(chunk)
+	return multimesh
