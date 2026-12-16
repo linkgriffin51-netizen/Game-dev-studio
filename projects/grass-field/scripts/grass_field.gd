@@ -8,17 +8,16 @@ extends Node3D
 
 const MAX_PUSHERS: int = 8
 const FLOATS_PER_INSTANCE: int = 16
-const BLADE_HEIGHT: float = 0.0254  # one inch, in metres
 
 @export var blade_mesh: Mesh
 @export var grass_material: ShaderMaterial
 ## The carpet stays centred on this node (usually the player).
 @export var target: Node3D
-@export var cell_size: float = 2.0
+@export var cell_size: float = 4.0
 ## Outer distance of each level of detail, in metres from the target.
-@export var lod_distances: PackedFloat32Array = PackedFloat32Array([3.0, 6.0, 10.0, 16.0])
+@export var lod_distances: PackedFloat32Array = PackedFloat32Array([6.0, 12.0, 20.0, 32.0])
 ## Cards per square metre for each level of detail.
-@export var lod_densities: PackedFloat32Array = PackedFloat32Array([4000.0, 1500.0, 500.0, 150.0])
+@export var lod_densities: PackedFloat32Array = PackedFloat32Array([600.0, 220.0, 80.0, 25.0])
 ## Most a card leans away from upright, in radians.
 @export_range(0.0, 1.2, 0.01, "radians_as_degrees") var max_tilt: float = 0.75
 @export var random_seed: int = 7
@@ -167,9 +166,10 @@ func _make_cell_mesh(cards_per_square_metre: float, widen: float) -> MultiMesh:
 	multimesh.instance_count = count
 	multimesh.buffer = buffer
 	# Blades can lean outside the cell, so pad the culling box.
-	var margin: float = BLADE_HEIGHT * 2.0
+	var blade_height: float = blade_mesh.get_aabb().size.y
+	var margin: float = blade_height * 2.0
 	multimesh.custom_aabb = AABB(
 		Vector3(-margin, -0.01, -margin),
-		Vector3(cell_size + margin * 2.0, BLADE_HEIGHT + 0.02, cell_size + margin * 2.0)
+		Vector3(cell_size + margin * 2.0, blade_height + 0.02, cell_size + margin * 2.0)
 	)
 	return multimesh

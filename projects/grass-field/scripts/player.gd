@@ -10,7 +10,7 @@ const FOOT_BONES: Array[StringName] = [&"foot_l", &"foot_r"]
 @export var grass: GrassField
 @export var move_speed: float = 1.25
 @export var turn_speed: float = 7.0
-@export var foot_radius: float = 0.14
+@export var foot_radius: float = 0.2
 ## A foot presses the grass while its ankle is below this height, in metres.
 @export var foot_press_height: float = 0.12
 

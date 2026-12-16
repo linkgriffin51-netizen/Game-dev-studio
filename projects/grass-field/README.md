@@ -1,6 +1,6 @@
 # Grass Field
 
-A field of soft, inch-tall grass in a light breeze, with a playable character. Use the joystick at the bottom left to walk; the grass flattens under his feet and springs back.
+A field of soft, ankle-high grass in a light breeze, with a playable character. Use the joystick at the bottom left to walk; the grass flattens under his feet and springs back.
 
 Open this folder in Xogot (Godot 4.4 or newer, Mobile renderer).
 

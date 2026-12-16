@@ -1,8 +1,9 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="1_camera"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="5_player"]
 [ext_resource type="PackedScene" path="res://ui/virtual_joystick.tscn" id="6_joystick"]
+[ext_resource type="Script" path="res://ui/debug_overlay.gd" id="7_debug"]
 [ext_resource type="Script" path="res://scripts/grass_field.gd" id="2_field"]
 [ext_resource type="Material" path="res://assets/materials/grass_blades.tres" id="3_blades"]
 [ext_resource type="Material" path="res://assets/materials/grass_ground.tres" id="4_ground"]
@@ -32,8 +33,8 @@ fog_sky_affect = 0.0
 size = Vector2(400, 400)
 
 [sub_resource type="PlaneMesh" id="blade_mesh"]
-size = Vector2(0.036, 0.0254)
-center_offset = Vector3(0, 0.0127, 0)
+size = Vector2(0.14, 0.1)
+center_offset = Vector3(0, 0.05, 0)
 orientation = 2
 
 [sub_resource type="WorldBoundaryShape3D" id="ground_shape"]
@@ -80,3 +81,15 @@ grass = NodePath("../GrassField")
 [node name="Hud" type="CanvasLayer" parent="."]
 
 [node name="VirtualJoystick" parent="Hud" instance=ExtResource("6_joystick")]
+
+[node name="DebugOverlay" type="Label" parent="Hud" node_paths=PackedStringArray("joystick", "grass", "player")]
+offset_left = 40.0
+offset_top = 140.0
+offset_right = 700.0
+offset_bottom = 460.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_font_sizes/font_size = 34
+script = ExtResource("7_debug")
+joystick = NodePath("../VirtualJoystick")
+grass = NodePath("../../GrassField")
+player = NodePath("../../Player")

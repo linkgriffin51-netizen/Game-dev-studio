@@ -1,17 +1,24 @@
 class_name VirtualJoystick
 extends Control
 ## On-screen thumb stick. Read [member value]: x is right, y is down, length 0 to 1.
+##
+## This node is the touch zone. Touch anywhere inside it and the stick jumps under your thumb;
+## let go and it returns to its resting spot.
 
-@export var knob_radius: float = 60.0
 @export var dead_zone: float = 0.15
-@export var base_color: Color = Color(1.0, 1.0, 1.0, 0.18)
-@export var ring_color: Color = Color(1.0, 1.0, 1.0, 0.45)
-@export var knob_color: Color = Color(1.0, 1.0, 1.0, 0.6)
 
 var value: Vector2 = Vector2.ZERO
 
 var _touch_index: int = -1
-var _knob_offset: Vector2 = Vector2.ZERO
+var _rest_position: Vector2 = Vector2.ZERO
+
+@onready var _base: Panel = $Base
+@onready var _knob: Panel = $Base/Knob
+
+
+func _ready() -> void:
+	_rest_position = _base.position
+	_centre_knob()
 
 
 func _input(event: InputEvent) -> void:
@@ -19,44 +26,39 @@ func _input(event: InputEvent) -> void:
 		var touch: InputEventScreenTouch = event
 		if touch.pressed and _touch_index == -1 and get_global_rect().has_point(touch.position):
 			_touch_index = touch.index
+			_base.global_position = touch.position - _base.size * 0.5
 			_move_knob(touch.position)
-			get_viewport().set_input_as_handled()
 		elif not touch.pressed and touch.index == _touch_index:
 			_release()
 	elif event is InputEventScreenDrag:
 		var drag: InputEventScreenDrag = event
 		if drag.index == _touch_index:
 			_move_knob(drag.position)
-			get_viewport().set_input_as_handled()
 
 
-func _draw() -> void:
-	var centre: Vector2 = size * 0.5
-	var radius: float = _travel() + knob_radius
-	draw_circle(centre, radius, base_color)
-	draw_arc(centre, radius, 0.0, TAU, 64, ring_color, 4.0, true)
-	draw_circle(centre + _knob_offset, knob_radius, knob_color)
-
-
-## How far the knob centre can move from the middle of the stick, in pixels.
+## How far the knob centre can move from the middle of the base, in pixels.
 func _travel() -> float:
-	return maxf(minf(size.x, size.y) * 0.5 - knob_radius, 1.0)
+	return maxf((_base.size.x - _knob.size.x) * 0.5, 1.0)
 
 
 func _move_knob(screen_position: Vector2) -> void:
-	var centre: Vector2 = get_global_rect().get_center()
+	var centre: Vector2 = _base.global_position + _base.size * 0.5
 	var travel: float = _travel()
-	_knob_offset = (screen_position - centre).limit_length(travel)
-	var raw: Vector2 = _knob_offset / travel
-	var strength: float = inverse_lerp(dead_zone, 1.0, raw.length())
-	value = (
-		raw.normalized() * clampf(strength, 0.0, 1.0) if raw.length() > dead_zone else Vector2.ZERO
-	)
-	queue_redraw()
+	var offset: Vector2 = (screen_position - centre).limit_length(travel)
+	_knob.position = (_base.size - _knob.size) * 0.5 + offset
+	var raw: Vector2 = offset / travel
+	if raw.length() > dead_zone:
+		value = raw.normalized() * inverse_lerp(dead_zone, 1.0, raw.length())
+	else:
+		value = Vector2.ZERO
+
+
+func _centre_knob() -> void:
+	_knob.position = (_base.size - _knob.size) * 0.5
 
 
 func _release() -> void:
 	_touch_index = -1
-	_knob_offset = Vector2.ZERO
 	value = Vector2.ZERO
-	queue_redraw()
+	_base.position = _rest_position
+	_centre_knob()
