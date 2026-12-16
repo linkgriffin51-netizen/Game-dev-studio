@@ -1,0 +1,23 @@
+# Grass Field
+
+A field of soft, inch-tall grass in a light breeze. Touch and drag to press the grass down; it springs back.
+
+Open this folder in Xogot (Godot 4.4 or newer, Mobile renderer).
+
+## How it works
+
+- `material_maker/*.ptex` are the Material Maker graphs. The PNGs in `assets/textures/` are exported from them.
+  - `grass_blades.ptex`: the clump of blades on each grass card (colour, opacity, normal map).
+  - `grass_ground.ptex`: the ground under the grass.
+  - `wind_gusts.ptex`: tileable noise that the shader scrolls across the field as gusts.
+- `shaders/grass_blades.gdshader` bends each card for wind and for up to 8 "pushers".
+- `scripts/grass_field.gd` scatters the cards and owns the wind and push settings. Select the `GrassField` node to change wind direction, strength and speed.
+- Anything can flatten grass by calling `GrassField.push(position, radius)` each frame it touches the ground.
+
+## Re-exporting the textures
+
+Open a `.ptex` in Material Maker and export with the "Godot 4 Standard" target, or from the Material Maker project folder:
+
+```
+godot --export-material -o <output folder> --size 512 <path to .ptex>
+```

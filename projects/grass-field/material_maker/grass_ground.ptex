@@ -1,0 +1,254 @@
+{
+	"connections": [
+		{
+			"from": "soil",
+			"from_port": 0,
+			"to": "soil_color",
+			"to_port": 0
+		},
+		{
+			"from": "thatch",
+			"from_port": 0,
+			"to": "thatch_color",
+			"to_port": 0
+		},
+		{
+			"from": "soil_color",
+			"from_port": 0,
+			"to": "ground_blend",
+			"to_port": 0
+		},
+		{
+			"from": "thatch_color",
+			"from_port": 0,
+			"to": "ground_blend",
+			"to_port": 1
+		},
+		{
+			"from": "soil",
+			"from_port": 0,
+			"to": "ground_height",
+			"to_port": 0
+		},
+		{
+			"from": "thatch",
+			"from_port": 0,
+			"to": "ground_height",
+			"to_port": 1
+		},
+		{
+			"from": "ground_height",
+			"from_port": 0,
+			"to": "ground_normal",
+			"to_port": 0
+		},
+		{
+			"from": "ground_blend",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 0
+		},
+		{
+			"from": "ground_normal",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 4
+		}
+	],
+	"label": "Grass ground",
+	"longdesc": "",
+	"name": "graph",
+	"node_position": {
+		"x": 0,
+		"y": 0
+	},
+	"nodes": [
+		{
+			"name": "soil",
+			"node_position": {
+				"x": -400,
+				"y": -100
+			},
+			"parameters": {
+				"folds": 0,
+				"iterations": 6,
+				"noise": 1,
+				"offset": 0,
+				"persistence": 0.6,
+				"scale_x": 6,
+				"scale_y": 6
+			},
+			"seed_int": 0,
+			"type": "fbm2"
+		},
+		{
+			"name": "thatch",
+			"node_position": {
+				"x": -400,
+				"y": 120
+			},
+			"parameters": {
+				"folds": 0,
+				"iterations": 4,
+				"noise": 3,
+				"offset": 0,
+				"persistence": 0.5,
+				"scale_x": 24,
+				"scale_y": 24
+			},
+			"seed_int": 0,
+			"type": "fbm2"
+		},
+		{
+			"name": "soil_color",
+			"node_position": {
+				"x": -100,
+				"y": -100
+			},
+			"parameters": {
+				"gradient": {
+					"interpolation": 1,
+					"type": "Gradient",
+					"points": [
+						{
+							"pos": 0.0,
+							"r": 0.06,
+							"g": 0.12,
+							"b": 0.04,
+							"a": 1
+						},
+						{
+							"pos": 0.45,
+							"r": 0.11,
+							"g": 0.25,
+							"b": 0.06,
+							"a": 1
+						},
+						{
+							"pos": 0.75,
+							"r": 0.16,
+							"g": 0.34,
+							"b": 0.08,
+							"a": 1
+						},
+						{
+							"pos": 1.0,
+							"r": 0.24,
+							"g": 0.44,
+							"b": 0.12,
+							"a": 1
+						}
+					]
+				}
+			},
+			"seed_int": 0,
+			"type": "colorize"
+		},
+		{
+			"name": "thatch_color",
+			"node_position": {
+				"x": -100,
+				"y": 120
+			},
+			"parameters": {
+				"gradient": {
+					"interpolation": 1,
+					"type": "Gradient",
+					"points": [
+						{
+							"pos": 0.0,
+							"r": 0.55,
+							"g": 0.55,
+							"b": 0.5,
+							"a": 1
+						},
+						{
+							"pos": 1.0,
+							"r": 1.0,
+							"g": 1.0,
+							"b": 1.0,
+							"a": 1
+						}
+					]
+				}
+			},
+			"seed_int": 0,
+			"type": "colorize"
+		},
+		{
+			"name": "ground_blend",
+			"node_position": {
+				"x": 250,
+				"y": -40
+			},
+			"parameters": {
+				"amount1": 0.6,
+				"blend_type1": 2
+			},
+			"seed_int": 0,
+			"type": "blend2",
+			"generic_size": 1
+		},
+		{
+			"name": "ground_height",
+			"node_position": {
+				"x": 250,
+				"y": 200
+			},
+			"parameters": {
+				"amount1": 0.4,
+				"blend_type1": 0
+			},
+			"seed_int": 0,
+			"type": "blend2",
+			"generic_size": 1
+		},
+		{
+			"name": "ground_normal",
+			"node_position": {
+				"x": 520,
+				"y": 200
+			},
+			"parameters": {
+				"param0": 9,
+				"param1": 0.35,
+				"param2": 0,
+				"param4": 1
+			},
+			"seed_int": 0,
+			"type": "normal_map"
+		},
+		{
+			"export_paths": {},
+			"name": "Material",
+			"node_position": {
+				"x": 900,
+				"y": 0
+			},
+			"seed_int": 0,
+			"type": "material",
+			"parameters": {
+				"albedo_color": {
+					"a": 1,
+					"b": 1,
+					"g": 1,
+					"r": 1,
+					"type": "Color"
+				},
+				"ao": 1,
+				"depth_scale": 0.5,
+				"emission_energy": 1,
+				"flags_transparent": true,
+				"metallic": 0,
+				"normal": 1,
+				"roughness": 1,
+				"size": 9,
+				"sss": 1
+			}
+		}
+	],
+	"parameters": {},
+	"seed_int": 0,
+	"shortdesc": "",
+	"type": "graph"
+}
