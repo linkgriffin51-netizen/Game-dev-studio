@@ -1,0 +1,40 @@
+[submodule "engines/WickedEngine"]
+	path = engines/WickedEngine
+	url = https://github.com/turanszkij/WickedEngine.git
+	branch = master
+[submodule "libraries/JoltPhysics"]
+	path = libraries/JoltPhysics
+	url = https://github.com/jrouwe/JoltPhysics.git
+	branch = master
+[submodule "libraries/Effekseer"]
+	path = libraries/Effekseer
+	url = https://github.com/effekseer/Effekseer.git
+	branch = master
+[submodule "libraries/recastnavigation"]
+	path = libraries/recastnavigation
+	url = https://github.com/recastnavigation/recastnavigation.git
+	branch = main
+[submodule "libraries/ozz-animation"]
+	path = libraries/ozz-animation
+	url = https://github.com/guillaumeblanc/ozz-animation.git
+	branch = master
+[submodule "libraries/meshoptimizer"]
+	path = libraries/meshoptimizer
+	url = https://github.com/zeux/meshoptimizer.git
+	branch = master
+[submodule "libraries/FastNoiseLite"]
+	path = libraries/FastNoiseLite
+	url = https://github.com/Auburn/FastNoiseLite.git
+	branch = master
+[submodule "godot/Terrain3D"]
+	path = godot/Terrain3D
+	url = https://github.com/TokisanGames/Terrain3D.git
+	branch = main
+[submodule "godot/godot_voxel"]
+	path = godot/godot_voxel
+	url = https://github.com/Zylann/godot_voxel.git
+	branch = master
+[submodule "godot/material-maker"]
+	path = godot/material-maker
+	url = https://github.com/RodZill4/material-maker.git
+	branch = master
